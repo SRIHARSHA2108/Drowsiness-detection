@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08111f">
+  <title>DriverGuard AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { ink: '#08111f', panel: '#111d2e', cyan: '#22d3ee' } } } }
+  </script>
+  <style>
+    html { -webkit-text-size-adjust: 100%; }
+    body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+    button, input { touch-action: manipulation; }
+    @media (max-height: 520px) and (orientation: landscape) {
+      .camera-frame { max-height: 72vh; }
+    }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden bg-ink text-slate-100 antialiased">
+  <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,.12),transparent_32%)]"></div>
+  <main class="relative mx-auto w-full max-w-7xl px-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-5 sm:py-6 lg:px-8">
+    <header class="mb-4 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[.28em] text-cyan">Computer Vision Safety</p>
+        <h1 class="mt-1 text-2xl font-black tracking-tight sm:text-3xl">DriverGuard AI</h1>
+      </div>
+      <div class="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:gap-3">
+        <button id="startBtn" class="min-h-12 rounded-xl bg-cyan px-4 py-3 font-bold text-ink transition hover:bg-cyan-300 sm:px-5">Start monitoring</button>
+        <button id="stopBtn" class="min-h-12 rounded-xl border border-slate-700 bg-panel px-4 py-3 font-semibold hover:border-slate-500 sm:px-5">Stop</button>
+      </div>
+    </header>
+
+    <section class="grid gap-5 lg:grid-cols-[1.65fr_1fr]">
+      <div class="overflow-hidden rounded-2xl border border-slate-800 bg-panel shadow-2xl shadow-black/20">
+        <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3 sm:px-5">
+          <span class="text-sm font-semibold">Live driver camera</span>
+          <span id="livePill" class="rounded-full bg-slate-700 px-3 py-1 text-xs font-bold">OFFLINE</span>
+        </div>
+        <div class="camera-frame relative aspect-video min-h-48 bg-black sm:min-h-0">
+          <img id="feed" class="hidden h-full w-full object-cover" alt="Live detection feed">
+          <div id="placeholder" class="absolute inset-0 grid place-content-center px-4 text-center text-sm text-slate-500 sm:text-base">
+            <svg class="mx-auto mb-3 h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M15 10l4.6-2.3A1 1 0 0121 8.6v6.8a1 1 0 01-1.4.9L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <p>Start monitoring to activate the camera</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-5">
+        <div id="stateCard" class="rounded-2xl border border-slate-800 bg-panel p-4 sm:p-6">
+          <div class="flex min-w-0 items-start justify-between gap-3">
+            <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-widest text-slate-400">Driver status</p><h2 id="state" class="mt-2 break-words text-2xl font-black sm:text-4xl">STOPPED</h2></div>
+            <span id="score" class="grid h-14 w-14 shrink-0 place-content-center rounded-full border-4 border-slate-700 text-base font-black sm:h-16 sm:w-16 sm:text-lg">0</span>
+          </div>
+          <p id="message" class="mt-5 text-slate-400">Monitoring is stopped</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-2">
+          <div class="min-w-0 rounded-xl border border-slate-800 bg-panel p-3 sm:p-4"><p class="text-xs text-slate-400">Eye ratio</p><p id="ear" class="mt-1 truncate text-xl font-bold sm:text-2xl">—</p></div>
+          <div class="min-w-0 rounded-xl border border-slate-800 bg-panel p-3 sm:p-4"><p class="text-xs text-slate-400">Mouth ratio</p><p id="mar" class="mt-1 truncate text-xl font-bold sm:text-2xl">—</p></div>
+          <div class="min-w-0 rounded-xl border border-slate-800 bg-panel p-3 sm:p-4"><p class="text-xs text-slate-400">Eyes closed</p><p id="closed" class="mt-1 truncate text-xl font-bold sm:text-2xl">0.0s</p></div>
+          <div class="min-w-0 rounded-xl border border-slate-800 bg-panel p-3 sm:p-4"><p class="text-xs text-slate-400">Yawns</p><p id="yawns" class="mt-1 truncate text-xl font-bold sm:text-2xl">0</p></div>
+          <div class="min-w-0 rounded-xl border border-slate-800 bg-panel p-3 sm:p-4"><p class="text-xs text-slate-400">Head yaw</p><p id="headYaw" class="mt-1 truncate text-xl font-bold sm:text-2xl">0°</p></div>
+          <div class="min-w-0 rounded-xl border border-slate-800 bg-panel p-3 sm:p-4"><p class="text-xs text-slate-400">Processing</p><p id="fps" class="mt-1 truncate text-xl font-bold sm:text-2xl">0 FPS</p></div>
+        </div>
+        <div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-panel p-4 sm:flex-row sm:items-center sm:justify-between">
+          <label class="flex flex-1 items-center justify-between">
+            <span><span class="block font-semibold">Sound alert</span><span id="soundStatus" class="text-xs text-slate-400">Alarm on danger</span></span>
+            <input id="soundToggle" type="checkbox" checked class="h-5 w-5 accent-cyan">
+          </label>
+          <button id="testSoundBtn" class="min-h-11 w-full rounded-lg border border-cyan/40 px-3 py-2 text-sm font-bold text-cyan hover:bg-cyan/10 sm:w-auto sm:text-xs">Test buzzer</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-5 rounded-2xl border border-slate-800 bg-panel p-4 sm:p-5">
+      <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"><h2 class="font-bold">Recent safety events</h2><span class="text-xs text-slate-500">Shown in your local time</span></div>
+      <div id="events" class="space-y-2 text-sm"><p class="text-slate-500">No events recorded.</p></div>
+    </section>
+    <p id="toast" role="status" aria-live="polite" class="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 hidden rounded-xl bg-slate-100 px-4 py-3 text-center text-sm font-semibold text-ink shadow-xl sm:left-auto sm:right-5 sm:max-w-sm sm:text-left"></p>
+  </main>
+  <audio id="alertAudio" src="{{ url_for('static', filename='audio/alert.mp3') }}" preload="auto" loop></audio>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
